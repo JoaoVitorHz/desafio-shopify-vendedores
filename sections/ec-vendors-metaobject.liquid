@@ -1,0 +1,290 @@
+{%- comment -%}
+  EC - Vendedores (Metaobject)
+  Lista todos os registros ativos do metaobject "store_vendor".
+
+  Campos esperados no metaobject (Conteúdo > Metaobjects):
+    nome      -> Texto de linha única
+    cargo     -> Texto de linha única
+    foto      -> Arquivo (imagem)
+    nivel     -> Texto de linha única com opções: Ouro, Prata, Bronze
+    produtos  -> Produto (lista)
+{%- endcomment -%}
+
+{{ 'ec-vendors-metaobject.css' | asset_url | stylesheet_tag }}
+
+{%- liquid
+  assign vendors = shop.metaobjects.store_vendor.values
+  assign cols_desktop = section.settings.columns_desktop
+  assign cols_tablet = cols_desktop | at_most: 2
+  assign cols_mobile = section.settings.columns_mobile
+-%}
+
+{%- style -%}
+  #shopify-section-{{ section.id }} .ec-vendors {
+    --ec-cols-mobile: {{ cols_mobile }};
+    --ec-cols-tablet: {{ cols_tablet }};
+    --ec-cols-desktop: {{ cols_desktop }};
+    --ec-card-border: {{ section.settings.border_color }};
+    --ec-card-bg: {{ section.settings.card_bg }};
+    --ec-card-padding: {{ section.settings.card_padding }}px;
+    --ec-gap: {{ section.settings.grid_gap }}px;
+    background-color: {{ section.settings.section_bg }};
+    padding-top: {{ section.settings.padding_top | times: 0.75 | round }}px;
+    padding-bottom: {{ section.settings.padding_bottom | times: 0.75 | round }}px;
+  }
+
+  @media screen and (min-width: 750px) {
+    #shopify-section-{{ section.id }} .ec-vendors {
+      padding-top: {{ section.settings.padding_top }}px;
+      padding-bottom: {{ section.settings.padding_bottom }}px;
+    }
+  }
+{%- endstyle -%}
+
+<section class="ec-vendors" aria-labelledby="EcVendorsTitle-{{ section.id }}">
+  <div class="page-width">
+  {%- if section.settings.title != blank or section.settings.subtitle != blank -%}
+    <header class="ec-vendors__header">
+      {%- if section.settings.title != blank -%}
+        <h2 id="EcVendorsTitle-{{ section.id }}" class="ec-vendors__title">{{ section.settings.title | escape }}</h2>
+      {%- endif -%}
+      {%- if section.settings.subtitle != blank -%}
+        <p class="ec-vendors__subtitle">{{ section.settings.subtitle | escape }}</p>
+      {%- endif -%}
+    </header>
+  {%- endif -%}
+
+  {%- if vendors.size > 0 -%}
+    <ul class="ec-vendors__grid" role="list">
+      {%- for vendor in vendors -%}
+        {%- liquid
+          assign v_name = vendor.nome.value
+          assign v_role = vendor.cargo.value
+          assign v_photo = vendor.foto.value
+          assign v_level = vendor.nivel.value | handleize
+          assign v_products = vendor.produtos.value
+        -%}
+        <li class="ec-vendors__card">
+          <div class="ec-vendors__top">
+            <div class="ec-vendors__avatar">
+              {%- if v_photo != blank -%}
+                {{
+                  v_photo
+                  | image_url: width: 96
+                  | image_tag:
+                    width: 48,
+                    height: 48,
+                    loading: 'lazy',
+                    widths: '48, 96',
+                    sizes: '48px',
+                    alt: v_name
+                }}
+              {%- else -%}
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24">
+                  <circle cx="12" cy="8" r="4" fill="currentColor"/>
+                  <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" fill="currentColor"/>
+                </svg>
+              {%- endif -%}
+            </div>
+
+            <div class="ec-vendors__info">
+              {%- if v_name != blank -%}
+                <p class="ec-vendors__name">{{ v_name | escape }}</p>
+              {%- endif -%}
+              {%- if v_role != blank -%}
+                <p class="ec-vendors__role">{{ v_role | escape }}</p>
+              {%- endif -%}
+            </div>
+
+            {%- if v_level != blank -%}
+              <span class="ec-vendors__medal ec-vendors__medal--{{ v_level }}" title="{{ vendor.nivel.value | escape }}">
+                <span class="visually-hidden">{{ vendor.nivel.value | escape }}</span>
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="16" height="16">
+                  <circle cx="12" cy="9" r="5" fill="none" stroke="currentColor" stroke-width="2"/>
+                  <path d="M9 13.5 7.5 21l4.5-2.5 4.5 2.5-1.5-7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            {%- endif -%}
+          </div>
+
+          {%- if v_products != blank and section.settings.max_products > 0 -%}
+            <div class="ec-vendors__products">
+              {%- if section.settings.products_label != blank -%}
+                <p class="ec-vendors__label">{{ section.settings.products_label | escape }}</p>
+              {%- endif -%}
+              <ul class="ec-vendors__product-list" role="list">
+                {%- for v_product in v_products limit: section.settings.max_products -%}
+                  <li>
+                    <a href="{{ v_product.url }}" class="ec-vendors__product" title="{{ v_product.title | escape }}">
+                      {%- if v_product.featured_image -%}
+                        {{
+                          v_product.featured_image
+                          | image_url: width: 64
+                          | image_tag:
+                            width: 32,
+                            height: 32,
+                            loading: 'lazy',
+                            widths: '32, 64',
+                            sizes: '32px',
+                            alt: v_product.title
+                        }}
+                      {%- else -%}
+                        <span class="visually-hidden">{{ v_product.title | escape }}</span>
+                        {{ 'product-1' | placeholder_svg_tag: 'ec-vendors__placeholder' }}
+                      {%- endif -%}
+                    </a>
+                  </li>
+                {%- endfor -%}
+              </ul>
+            </div>
+          {%- endif -%}
+        </li>
+      {%- endfor -%}
+    </ul>
+  {%- elsif section.settings.empty_message != blank -%}
+    <p class="ec-vendors__empty">{{ section.settings.empty_message | escape }}</p>
+  {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "EC - Vendedores",
+  "tag": "div",
+  "class": "section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Textos"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Título da seção",
+      "default": "Desafio Shopify"
+    },
+    {
+      "type": "text",
+      "id": "subtitle",
+      "label": "Subtítulo da seção",
+      "default": "Seção para mostrar vendedores disponíveis de uma loja"
+    },
+    {
+      "type": "text",
+      "id": "products_label",
+      "label": "Texto acima dos produtos",
+      "default": "Produtos vendidos"
+    },
+    {
+      "type": "text",
+      "id": "empty_message",
+      "label": "Mensagem quando não há vendedores",
+      "info": "Deixe vazio para não mostrar nada.",
+      "default": "Nenhum vendedor disponível no momento."
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "range",
+      "id": "columns_desktop",
+      "label": "Itens por linha (desktop)",
+      "min": 1,
+      "max": 6,
+      "step": 1,
+      "default": 3
+    },
+    {
+      "type": "select",
+      "id": "columns_mobile",
+      "label": "Itens por linha (mobile)",
+      "options": [
+        { "value": "1", "label": "1 coluna" },
+        { "value": "2", "label": "2 colunas" }
+      ],
+      "default": "1"
+    },
+    {
+      "type": "range",
+      "id": "grid_gap",
+      "label": "Espaço entre os cards",
+      "min": 0,
+      "max": 48,
+      "step": 4,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "max_products",
+      "label": "Máximo de produtos por card",
+      "min": 0,
+      "max": 12,
+      "step": 1,
+      "default": 7
+    },
+    {
+      "type": "color",
+      "id": "section_bg",
+      "label": "Cor de fundo da seção",
+      "default": "#F5F5F5"
+    },
+    {
+      "type": "header",
+      "content": "Card"
+    },
+    {
+      "type": "color",
+      "id": "border_color",
+      "label": "Cor da borda",
+      "default": "#FFD54F"
+    },
+    {
+      "type": "color",
+      "id": "card_bg",
+      "label": "Cor de fundo do card",
+      "default": "#FFFCF4"
+    },
+    {
+      "type": "range",
+      "id": "card_padding",
+      "label": "Espaçamento interno",
+      "min": 8,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "default": 20
+    },
+    {
+      "type": "header",
+      "content": "Espaçamento da seção"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Espaço acima",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Espaço abaixo",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 40
+    }
+  ],
+  "presets": [
+    {
+      "name": "EC - Vendedores"
+    }
+  ]
+}
+{% endschema %}
